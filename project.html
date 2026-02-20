@@ -1,0 +1,337 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>Aura - Premium Sound</title>
+
+<link href="https://fonts.googleapis.com/css2?family=Poppins:wght@300;400;600;700&display=swap" rel="stylesheet">
+
+<style>
+*{margin:0;padding:0;box-sizing:border-box;font-family:'Poppins',sans-serif}
+body{background:#050510;color:white;overflow-x:hidden;transition:.5s}
+body.light{background:#f5f5f5;color:#111}
+
+nav{
+position:fixed;width:100%;padding:20px 60px;
+display:flex;justify-content:space-between;align-items:center;z-index:20
+}
+.logo{font-size:24px;font-weight:600}
+.controls{display:flex;gap:20px}
+
+button{
+padding:10px 18px;border-radius:30px;border:none;
+cursor:pointer;font-weight:500;transition:.3s
+}
+.theme-toggle,.cta{
+background:linear-gradient(135deg,#7f5af0,#2cb67d);
+color:white
+}
+button:hover{transform:scale(1.1)}
+
+.hero{
+position:relative;height:100vh;
+display:flex;align-items:center;justify-content:center;
+overflow:hidden;transition:.6s
+}
+canvas#bg{position:absolute;top:0;left:0;z-index:1}
+.hero-content{
+position:relative;z-index:5;text-align:center;
+animation:fadeUp 1.5s ease forwards;opacity:0
+}
+.hero-content h1{
+font-size:4rem;margin-bottom:20px;
+text-shadow:0 0 40px rgba(127,90,240,0.9)
+}
+.subtitle{opacity:.8;margin-bottom:30px}
+
+.products{
+min-height:100vh;padding:100px 60px;
+display:grid;grid-template-columns:repeat(auto-fit,minmax(250px,1fr));
+gap:40px;opacity:0;transform:translateY(100px);
+transition:1s ease
+}
+.products.show{opacity:1;transform:translateY(0)}
+
+.product-card{
+background:rgba(255,255,255,0.05);
+padding:30px;border-radius:20px;
+backdrop-filter:blur(20px);
+text-align:center;transition:.4s;
+position:relative;overflow:hidden
+}
+.product-card img{
+width:100%;height:200px;object-fit:cover;
+border-radius:15px;margin-bottom:15px
+}
+.product-card:hover{
+transform:translateY(-10px);
+box-shadow:0 0 30px rgba(127,90,240,0.6)
+}
+.sparkle{
+position:absolute;width:8px;height:8px;
+background:white;border-radius:50%;
+animation:spark 1s ease forwards
+}
+@keyframes spark{
+to{transform:translateY(-80px) scale(0);opacity:0}
+}
+
+.cart{
+position:fixed;right:-420px;top:0;width:420px;
+height:100%;background:#111;padding:30px;
+transition:.5s;z-index:50;overflow:auto
+}
+.cart.open{right:0}
+.cart-close{
+position:absolute;top:10px;right:10px;
+background:red;color:white
+}
+
+.cart-item{
+margin-bottom:20px;padding-bottom:10px;
+border-bottom:1px solid rgba(255,255,255,0.1)
+}
+.qty-controls{
+display:flex;gap:10px;margin-top:8px
+}
+.qty-controls button{
+padding:4px 10px;border-radius:10px
+}
+
+.checkout{
+display:none;min-height:100vh;
+align-items:center;justify-content:center;
+flex-direction:column;text-align:center;
+animation:fadeUp .8s ease
+}
+
+.success-screen{
+display:none;min-height:100vh;
+align-items:center;justify-content:center;
+flex-direction:column;text-align:center;
+background:#050510
+}
+.success-screen h1{
+font-size:3rem;
+text-shadow:0 0 30px #2cb67d
+}
+
+@keyframes fadeUp{
+from{transform:translateY(40px);opacity:0}
+to{opacity:1;transform:translateY(0)}
+}
+</style>
+</head>
+<body>
+
+<nav>
+<div class="logo">Aura</div>
+<div class="controls">
+<button class="theme-toggle">Toggle Theme</button>
+<button onclick="openCart()">Cart</button>
+</div>
+</nav>
+
+<section class="hero" id="hero">
+<canvas id="bg"></canvas>
+<div class="hero-content">
+<h1>Experience Pure Sound</h1>
+<p class="subtitle">Immersive audio engineered for perfection.</p>
+<button class="cta" onclick="scrollToProducts()">Explore Now</button>
+</div>
+</section>
+
+<section class="products" id="products"></section>
+
+<div class="cart" id="cart">
+<button class="cart-close" onclick="closeCart()">X</button>
+<h2>Your Cart</h2>
+<div id="cart-items"></div>
+<br>
+<h3>Total: ₹<span id="cart-total">0</span></h3>
+<br>
+<button onclick="proceedCheckout()">Proceed to Checkout</button>
+</div>
+
+<div class="checkout" id="checkout">
+<h1>Secure Payment</h1>
+<p>Subtotal: ₹<span id="sub"></span></p>
+<p>GST (18%): ₹<span id="gst"></span></p>
+<h2>Total: ₹<span id="total"></span></h2>
+<br>
+<button onclick="paymentSuccess()">Pay Now</button>
+</div>
+
+<div class="success-screen" id="success">
+<h1>Payment Successful 🎉</h1>
+<p>Your Aura experience begins now.</p>
+<br>
+<button onclick="location.reload()">Back to Home</button>
+</div>
+
+<script src="https://cdnjs.cloudflare.com/ajax/libs/three.js/r128/three.min.js"></script>
+
+<script>
+
+// ✅ NEW FUNCTION ADDED
+function scrollToProducts(){
+document.getElementById("products")
+.scrollIntoView({behavior:"smooth"})
+}
+
+// THEME
+document.querySelector(".theme-toggle").onclick=()=>{
+document.body.classList.toggle("light")
+}
+
+// SCROLL
+window.addEventListener("scroll",()=>{
+if(window.scrollY>window.innerHeight*.5)
+document.querySelector(".products").classList.add("show")
+})
+
+// PRODUCTS
+const productData=[
+{name:"Aura X1",price:24999,img:"https://images.unsplash.com/photo-1518444065439-e933c06ce9cd"},
+{name:"Aura Pro",price:32999,img:"https://images.unsplash.com/photo-1585386959984-a4155224a1ad"},
+{name:"Aura Lite",price:15999,img:"https://images.unsplash.com/photo-1519677100203-a0e668c92439"},
+{name:"Aura Max",price:41999,img:"https://images.unsplash.com/photo-1496950866446-3253e1470e8e"},
+{name:"Aura Studio",price:49999,img:"https://images.unsplash.com/photo-1517336714731-489689fd1ca8"}
+]
+
+const productsContainer=document.getElementById("products")
+productData.forEach((p,i)=>{
+productsContainer.innerHTML+=`
+<div class="product-card" onclick="spark(event)">
+<img src="${p.img}">
+<h3>${p.name}</h3>
+<p>₹${p.price.toLocaleString()}</p>
+<button onclick="addToCart(${i});event.stopPropagation()">Add to Cart</button>
+</div>`
+})
+
+let cart=[]
+
+function addToCart(i){
+let existing=cart.find(item=>item.name===productData[i].name)
+if(existing){existing.qty++}
+else{cart.push({...productData[i],qty:1})}
+renderCart()
+}
+
+function renderCart(){
+let html=""
+let total=0
+cart.forEach((item,index)=>{
+total+=item.price*item.qty
+html+=`
+<div class="cart-item">
+<strong>${item.name}</strong>
+<p>₹${item.price.toLocaleString()}</p>
+<div class="qty-controls">
+<button onclick="changeQty(${index},-1)">-</button>
+<span>${item.qty}</span>
+<button onclick="changeQty(${index},1)">+</button>
+<button onclick="removeItem(${index})">Remove</button>
+</div>
+</div>`
+})
+document.getElementById("cart-items").innerHTML=html
+document.getElementById("cart-total").innerText=total.toLocaleString()
+}
+
+function changeQty(i,delta){
+cart[i].qty+=delta
+if(cart[i].qty<=0) cart.splice(i,1)
+renderCart()
+}
+
+function removeItem(i){
+cart.splice(i,1)
+renderCart()
+}
+
+function openCart(){document.getElementById("cart").classList.add("open")}
+function closeCart(){document.getElementById("cart").classList.remove("open")}
+
+function proceedCheckout(){
+if(cart.length===0){alert("Cart is empty!");return}
+closeCart()
+document.getElementById("hero").style.display="none"
+document.getElementById("products").style.display="none"
+document.getElementById("checkout").style.display="flex"
+
+let subtotal=cart.reduce((a,b)=>a+b.price*b.qty,0)
+let gst=subtotal*0.18
+let total=subtotal+gst
+
+document.getElementById("sub").innerText=subtotal.toLocaleString()
+document.getElementById("gst").innerText=gst.toLocaleString()
+document.getElementById("total").innerText=total.toLocaleString()
+}
+
+function paymentSuccess(){
+document.getElementById("checkout").style.display="none"
+document.getElementById("success").style.display="flex"
+}
+
+function spark(e){
+for(let s=0;s<10;s++){
+let sp=document.createElement("div")
+sp.className="sparkle"
+sp.style.left=e.offsetX+"px"
+sp.style.top=e.offsetY+"px"
+e.currentTarget.appendChild(sp)
+setTimeout(()=>sp.remove(),1000)
+}
+}
+
+// THREE BACKGROUND (UNCHANGED)
+const scene=new THREE.Scene()
+const camera=new THREE.PerspectiveCamera(75,innerWidth/innerHeight,.1,1000)
+const renderer=new THREE.WebGLRenderer({canvas:bg,alpha:true})
+renderer.setSize(innerWidth,innerHeight)
+camera.position.z=5
+
+const torus=new THREE.Mesh(
+new THREE.TorusGeometry(2,0.6,16,100),
+new THREE.MeshBasicMaterial({
+color:0x7f5af0,wireframe:true,transparent:true,opacity:0.4
+})
+)
+scene.add(torus)
+
+const geo=new THREE.BufferGeometry()
+const count=1500
+const pos=new Float32Array(count*3)
+for(let i=0;i<count*3;i++) pos[i]=(Math.random()-.5)*40
+geo.setAttribute("position",new THREE.BufferAttribute(pos,3))
+const particles=new THREE.Points(geo,new THREE.PointsMaterial({size:.03}))
+scene.add(particles)
+
+let mouseX=0,mouseY=0
+document.addEventListener("mousemove",e=>{
+mouseX=(e.clientX/innerWidth-.5)*2
+mouseY=(e.clientY/innerHeight-.5)*2
+})
+
+function animate(){
+requestAnimationFrame(animate)
+torus.rotation.x+=0.003
+torus.rotation.y+=0.005
+particles.rotation.y+=0.0008
+camera.position.x+=(mouseX*3-camera.position.x)*.05
+camera.position.y+=(-mouseY*3-camera.position.y)*.05
+renderer.render(scene,camera)
+}
+animate()
+
+addEventListener("resize",()=>{
+renderer.setSize(innerWidth,innerHeight)
+camera.aspect=innerWidth/innerHeight
+camera.updateProjectionMatrix()
+})
+</script>
+</body>
+</html>
